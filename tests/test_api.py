@@ -12,6 +12,18 @@ class FakeAIService:
     def __init__(self, api_key, model):
         pass
 
+
+    async def generate_answer_with_document(
+        self,
+        question,
+        document_content,
+    ):
+        return (
+            f"Test response for: {question}. "
+            f"Document received: {document_content[:30]}"
+        )
+
+
     async def generate_answer(self, question):
         return f"Test AI response for: {question}"
 
@@ -46,6 +58,47 @@ def test_health_endpoint(client):
     assert response.json() == {"status": "ok"}
 
 
+
+def test_ask_with_document_and_valid_token(client):
+    response = client.post(
+        "/ask-with-document",
+        headers={"Authorization": "Bearer test-token-123"},
+        json={
+            "question": "Summarize the Brent crude outlook.",
+            "document_content": (
+                "Brent crude prices are affected by supply "
+                "constraints and geopolitical developments."
+            ),
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Test response" in response.json()["answer"]
+
+
+def test_ask_with_document_without_token(client):
+    response = client.post(
+        "/ask-with-document",
+        json={
+            "question": "Summarize the Brent crude outlook.",
+            "document_content": "This is a sample market report.",
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_ask_with_document_missing_content(client):
+    response = client.post(
+        "/ask-with-document",
+        headers={"Authorization": "Bearer test-token-123"},
+        json={
+            "question": "Summarize the Brent crude outlook.",
+        },
+    )
+
+    assert response.status_code == 422
+
 def test_ask_with_valid_token(client):
     response = client.post(
         "/ask",
@@ -55,6 +108,8 @@ def test_ask_with_valid_token(client):
 
     assert response.status_code == 200
     assert "Test AI response" in response.json()["answer"]
+
+
 
 
 def test_ask_without_token(client):

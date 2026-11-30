@@ -11,7 +11,11 @@ from openai import (
 
 from app.ai_service import AIService
 from app.config import get_settings
-from app.schemas import AnswerResponse, QuestionRequest
+from app.schemas import (
+    AnswerResponse,
+    DocumentQuestionRequest,
+    QuestionRequest,
+)
 from app.security import require_demo_token
 
 
@@ -40,6 +44,46 @@ app = FastAPI(
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.post(
+    "/ask-with-document",
+    response_model=AnswerResponse,
+    dependencies=[Depends(require_demo_token)],
+)
+async def ask_with_document(
+    payload: DocumentQuestionRequest,
+    request: Request,
+):
+    service: AIService = request.app.state.ai_service
+
+    try:
+        answer = await service.generate_answer_with_document(
+            question=payload.question,
+            document_content=payload.document_content,
+        )
+        return AnswerResponse(answer=answer)
+
+    except RateLimitError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI provider is temporarily busy. Try again later.",
+        )
+    except (APITimeoutError, APIConnectionError):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI provider is temporarily unavailable.",
+        )
+    except APIStatusError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI provider could not complete the request.",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An unexpected error occurred.",
+        )
 
 
 @app.post(
