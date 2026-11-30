@@ -11,4 +11,6 @@ secure_ai_api.egg-info/SOURCES.txt
 secure_ai_api.egg-info/dependency_links.txt
 secure_ai_api.egg-info/requires.txt
 secure_ai_api.egg-info/top_level.txt
+tests/test_ai_service.py
+tests/test_api.py
 tests/test_schemas.py
