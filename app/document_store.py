@@ -39,3 +39,14 @@ DOCUMENTS = [
 def get_all_documents() -> list[Document]:
     """Return documents available in the demonstration store."""
     return DOCUMENTS
+
+
+def get_authorized_documents(user) -> list[Document]:
+    """Return only documents the user is authorized to access."""
+    from app.authorization import can_access_document
+
+    return [
+        document
+        for document in DOCUMENTS
+        if can_access_document(user, document)
+    ]

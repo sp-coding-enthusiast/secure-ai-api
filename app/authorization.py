@@ -3,23 +3,42 @@ from app.document_store import Document
 from app.security import DemoUser
 
 
+CLASSIFICATION_LEVELS = {
+    "Public": 1,
+    "Internal": 2,
+    "Confidential": 3,
+}
+
+ROLE_CLEARANCE = {
+    "HR": 2,
+    "OilTrader": 3,
+    "OilManager": 3,
+}
+
+
+
 def can_access_document(
     user: DemoUser,
     document: Document,
 ) -> bool:
-    """
-    Check whether the employee has permission
-    to access a document.
-    """
 
     if not user.roles:
         return False
 
-    return any(
-        role in document.allowed_roles
-        for role in user.roles
+    required_level = CLASSIFICATION_LEVELS.get(
+        document.classification
     )
 
+    # Unknown classifications must be denied.
+    if required_level is None:
+        return False
+
+    # At least one role must satisfy BOTH conditions.
+    return any(
+        role in document.allowed_roles
+        and ROLE_CLEARANCE.get(role, 0) >= required_level
+        for role in user.roles
+    )
 
 def filter_authorized_documents(
     user: DemoUser,
